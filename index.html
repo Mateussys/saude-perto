@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SaúdePerto</title>
+
+  <!-- Leaflet: biblioteca de mapas open source -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ============================
+       CABEÇALHO
+  ============================= -->
+  <header>
+    <div class="header-topo">
+      <div class="logo">
+        <div class="logo-icone">+</div>
+        SaúdePerto
+      </div>
+      <button id="btn-emergencia" onclick="abrirEmergencia()">
+        🚨 Emergência
+      </button>
+    </div>
+
+    <div class="barra-localizacao" onclick="atualizarLocalizacao()">
+      <div class="ponto-gps buscando" id="ponto-gps"></div>
+      <span id="texto-localizacao">Obtendo localização…</span>
+    </div>
+  </header>
+
+  <!-- ============================
+       ABAS DE NAVEGAÇÃO
+  ============================= -->
+  <nav class="abas">
+    <button class="aba ativa" onclick="mudarAba('mapa', this)">
+      <span class="aba-icone">🗺</span>
+      Mapa
+    </button>
+    <button class="aba" onclick="mudarAba('lista', this)">
+      <span class="aba-icone">📋</span>
+      Lista
+    </button>
+  </nav>
+
+  <!-- ============================
+       PAINEL: MAPA
+  ============================= -->
+  <div id="painel-mapa" class="painel ativo" style="position: relative;">
+    <div id="mapa"></div>
+
+    <div class="controles-mapa">
+      <button class="btn-mapa" onclick="centralizarMapa()" title="Minha localização">📍</button>
+      <button class="btn-mapa" onclick="buscarUnidades()" title="Atualizar">🔄</button>
+      <button class="btn-mapa" onclick="abrirEmergencia()" title="Emergência"
+        style="background: var(--vermelho); color: white; font-size: 16px;">🚨</button>
+    </div>
+  </div>
+
+  <!-- ============================
+       PAINEL: LISTA
+  ============================= -->
+  <div id="painel-lista" class="painel">
+
+    <!-- Campo de busca -->
+    <div class="busca-wrap">
+      <div class="campo-busca">
+        <span style="color: var(--cinza-500);">🔍</span>
+        <input
+          type="search"
+          id="campo-busca"
+          placeholder="Buscar por nome ou endereço…"
+          oninput="filtrarLista()"
+        />
+      </div>
+    </div>
+
+    <!-- Filtros por tipo -->
+    <div class="filtros">
+      <button class="filtro ativo" onclick="selecionarFiltro(this, 'todos')">Todos</button>
+      <button class="filtro" onclick="selecionarFiltro(this, 'hospital')">🏨 Hospitais</button>
+      <button class="filtro" onclick="selecionarFiltro(this, 'posto')">🏥 Postos</button>
+      <button class="filtro" onclick="selecionarFiltro(this, 'farmacia')">💊 Farmácias</button>
+    </div>
+
+    <!-- Listagem de unidades -->
+    <div id="lista-unidades"></div>
+  </div>
+
+  <!-- ============================
+       TELA DE EMERGÊNCIA
+  ============================= -->
+  <div id="tela-emergencia">
+    <div class="emerg-header">
+      <button class="emerg-voltar" onclick="fecharEmergencia()">← Voltar</button>
+      <div class="emerg-titulo">
+        <div class="emerg-emoji">🚨</div>
+        <div>
+          <div class="emerg-h1">
+            Central de Emergências
+            <small>Toque em um número para ligar</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="emerg-corpo">
+
+      <!-- SAMU -->
+      <div class="card-emerg samu" onclick="ligar('192')">
+        <div class="card-emerg-inner">
+          <div class="emerg-numero">192</div>
+          <div class="emerg-info">
+            <div class="emerg-nome">🚑 SAMU</div>
+            <div class="emerg-descr">Urgências clínicas, infarto, AVC e traumas graves</div>
+          </div>
+          <div class="emerg-seta">📞</div>
+        </div>
+      </div>
+
+      <!-- Bombeiros -->
+      <div class="card-emerg bomb" onclick="ligar('193')">
+        <div class="card-emerg-inner">
+          <div class="emerg-numero">193</div>
+          <div class="emerg-info">
+            <div class="emerg-nome">🚒 Bombeiros</div>
+            <div class="emerg-descr">Resgates, incêndios, afogamentos e acidentes</div>
+          </div>
+          <div class="emerg-seta">📞</div>
+        </div>
+      </div>
+
+      <!-- Polícia -->
+      <div class="card-emerg policia" onclick="ligar('190')">
+        <div class="card-emerg-inner">
+          <div class="emerg-numero">190</div>
+          <div class="emerg-info">
+            <div class="emerg-nome">👮 Polícia Militar</div>
+            <div class="emerg-descr">Segurança pública e crimes em andamento</div>
+          </div>
+          <div class="emerg-seta">📞</div>
+        </div>
+      </div>
+
+      <!-- CVV -->
+      <div class="card-emerg cvv" onclick="ligar('188')">
+        <div class="card-emerg-inner">
+          <div class="emerg-numero">188</div>
+          <div class="emerg-info">
+            <div class="emerg-nome">💚 CVV – Apoio Emocional</div>
+            <div class="emerg-descr">Centro de Valorização da Vida · 24h · gratuito</div>
+          </div>
+          <div class="emerg-seta">📞</div>
+        </div>
+      </div>
+
+      <!-- Dica para SAMU -->
+      <div class="dica-emergencia">
+        <h3>⚠️ Ao ligar para o SAMU, informe:</h3>
+        <ul>
+          <li>Nome e idade da vítima</li>
+          <li>O que aconteceu (sintomas ou acidente)</li>
+          <li>Endereço completo com ponto de referência</li>
+          <li>Seu telefone para retorno</li>
+          <li>Não desligue até que o atendente autorize</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ============================
+       MODAL DE DETALHES
+  ============================= -->
+  <div class="fundo-modal" id="fundo-modal" onclick="fecharModal(event)">
+    <div class="modal-folha">
+      <div class="alca"></div>
+      <div class="modal-cabecalho" id="modal-cabecalho"></div>
+      <div class="modal-corpo" id="modal-corpo"></div>
+      <div class="modal-botoes" id="modal-botoes"></div>
+    </div>
+  </div>
+
+  <!-- Toast de notificação -->
+  <div id="toast"></div>
+
+</div><!-- /#app -->
+
+
+<script src="script.js"></script>
+</body>
+</html>
